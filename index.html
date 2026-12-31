@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8f4">
+  <link rel="icon" href="data:,">
+  <title>Сердце на всех языках</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Georgia, "Times New Roman", serif;
+      background: #000;
+      color: #c83243;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      overflow-x: hidden;
+      background: #000;
+    }
+
+    main {
+      width: min(100% - 32px, 1280px);
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    button {
+      min-height: 54px;
+      padding: 0 28px;
+      border: 1px solid #c83243;
+      border-radius: 999px;
+      background: transparent;
+      color: #c83243;
+      cursor: pointer;
+      font: 600 .95rem/1 system-ui, sans-serif;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: rgba(200, 50, 67, .08);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #e8a4a9;
+      outline-offset: 4px;
+    }
+
+    .heart-stage {
+      display: none;
+      width: min(100%, 1240px, max(0px, calc((100vh - 320px) * 1.111111)));
+      width: min(100%, 1240px, max(0px, calc((100dvh - 320px) * 1.111111)));
+      margin: 26px auto 0;
+      pointer-events: none;
+    }
+
+    .heart-stage.is-visible {
+      display: block;
+      animation: reveal .55s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(12px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .heart {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 15px 20px rgba(170, 61, 72, .12));
+    }
+
+    .heart-words {
+      fill: #c83243;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      opacity: 0;
+      animation: phrase-reveal .45s ease both;
+    }
+
+    @keyframes phrase-reveal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 480px) {
+      main { padding: 20px 12px; }
+      .heart-stage { margin-top: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-delay: 0s !important;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <main>
+    <button id="heart-button" type="button" aria-expanded="false" aria-controls="heart-stage">
+      Хочу тебе сказать, что...
+    </button>
+    <div id="heart-stage" class="heart-stage" aria-hidden="true">
+      <svg class="heart" viewBox="0 0 600 540" role="img" aria-labelledby="heart-title">
+        <title id="heart-title">Я люблю тебя на разных языках мира</title>
+        <g id="heart-text"></g>
+      </svg>
+    </div>
+    <audio id="music-player" src="track.mp3" preload="auto" loop hidden></audio>
+  </main>
+
+  <script>
+    const phrases = [
+      "Я люблю тебя", "I love you", "Te amo", "Je t’aime", "Ich liebe dich",
+      "Ti amo", "Eu te amo", "愛してる", "사랑해", "أحبك", "मैं तुमसे प्यार करता हूँ",
+      "Я кохаю тебе", "Kocham cię", "Szeretlek", "Ik hou van jou", "Jeg elsker dig",
+      "S’agapó", "Seni seviyorum", "Mahal kita", "Aku cinta kamu", "T’estimo",
+      "我爱你", "אני אוהב אותך", "Volim te", "Miluji tě", "Te iubesc",
+      "Nakupenda", "Ngiyakuthanda", "Ndiyakuthanda", "Mo nífẹ̀ẹ́ rẹ", "Ek is lief vir jou",
+      "Kea u rata", "Mwen renmen ou", "Aroha ahau ki a koe", "Aloha au iā ʻoe", "Ou te alofa ia te oe",
+      "A hụrụ m gị n'anya", "Ina son ka", "Mi amas vin", "Rwy'n dy garu di", "Tá grá agam duit",
+      "Te quiero", "Amo-te", "Jag älskar dig", "Rakastan sinua", "Ég elska þig",
+      "Ľúbim ťa", "Ljubim te", "Обичам те", "Të dua", "Ես քեզ սիրում եմ",
+      "მიყვარხარ", "Mən səni sevirəm", "Ez ji te hez dikim", "دوستت دارم", "म तिमीलाई माया गर्छु",
+      "আমি তোমায় ভালোবাসি", "මම ඔයාට ආදරෙයි", "ฉันรักคุณ", "Tôi yêu bạn", "Saya cintakan awak",
+      "မင်းကိုချစ်တယ်", "ខ្ញុំស្រឡាញ់អ្នក", "ຂ້ອຍຮັກເຈົ້າ", "Би чамд хайртай", "Мен сені жақсы көремін",
+      "Men seni sevaman", "मैं तुमसे प्यार करती हूँ", "আমি তোমাকে ভালোবাসি", "నేను నిన్ను ప్రేమిస్తున్నాను",
+      "હું તને પ્રેમ કરું છું", "मी तुला प्रेम करते", "મੈਨੂੰ તારો પ્રેમ છે", "நான் உன்னை காதலிக்கிறேன்", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു",
+      "నువ్వంటే నాకు ప్రేమ", "ತುನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "ମୁଁ ତୁମକୁ ଭଲପାଏ", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦੀ ਹਾਂ",
+      "ਮੈਂ ਤੁਹਾਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "تۓ پیار کرداواں", "محبت کرچاں", "مین کروں توں", "میں تم سے محبت کرتا ہوں",
+      "من عاشق تو هستم", "تورا دوست دارم", "داسې له تاسو سره مینه لرم", "زه تا سره مینه لرم", "مەن سېنى سۆيىمەن",
+      "Би чамд хайртай", "Чамд хайртай", "Мен сени сүйөм", "Мен сени жакшы көрөм", "Seni seviyorum",
+      "Jsi mi láska", "Miluję cię", "Milujem ťa", "Ma armastan sind", "Es mīlu tevi",
+      "Aš tave myliu", "Miluji tě", "Volim te", "Ljubavnik", "Gaelachim",
+      "Ndinokuda", "Ndagukunda", "Ninakupenda", "Ngiya kukuthanda", "Ke a go rata",
+      "Ke a go rata haholo", "Ndi a ni funa", "Wa daal a fi", "Ou renmen ou", "Mwen sonje ou",
+      "Tave myliu", "Te sakam", "Te dua shumë", "Ez dutím", "Σ' αγαπώ",
+      "Անձ քեզ սիրում եմ", "Դու շատ սիրում եմ", "Ես սիրում եմ քեզ", "Seni sevirem", "Men seni sevenem",
+      "Mina armastan sind", "Ma armastan sind", "Nashki tashi", "Mowao", "Szeretlek"
+    ];
+    const textGroup = document.getElementById("heart-text");
+    const stage = document.getElementById("heart-stage");
+    const button = document.getElementById("heart-button");
+    const musicPlayer = document.getElementById("music-player");
+    let revealTimer = null;
+    function renderHeart() {
+      const shape = new Path2D("M300 520C248 470 45 320 45 170 45 78 110 24 192 24c51 0 87 28 108 73 21-45 57-73 108-73 82 0 147 54 147 146 0 150-203 300-255 350Z");
+      const sampler = document.createElement("canvas").getContext("2d");
+      const measureContext = document.createElement("canvas").getContext("2d");
+      const stageWidth = Math.max(1, stage.getBoundingClientRect().width);
+      const scale = Math.min(1, 520 / stageWidth);
+      const fontSize = 15 * scale;
+      const rowStep = 19 * scale;
+      const startY = 24 + 32 * scale;
+      const endY = 520 - 24 * scale;
+      const revealOrder = [];
+      let phraseIndex = 0;
+      measureContext.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+
+      function safeIntervals(y) {
+        const top = y - fontSize - 2 * scale;
+        const bottom = y + 5 * scale;
+        const intervals = [];
+        let start = null;
+
+        for (let x = 0; x <= 600; x += 2) {
+          let inside = true;
+          for (let sampleY = top; sampleY <= bottom; sampleY += 2) {
+            if (!sampler.isPointInPath(shape, x, sampleY)) {
+              inside = false;
+              break;
+            }
+          }
+
+          if (inside && start === null) start = x;
+          if (!inside && start !== null) {
+            const left = start + 7 * scale;
+            const right = x - 9 * scale;
+            if (right - left >= 38 * scale) intervals.push({ left, right });
+            start = null;
+          }
+        }
+
+        return intervals;
+      }
+
+      function fillInterval(interval, y) {
+        const maxWidth = interval.right - interval.left;
+        const words = [];
+        let lineWidth = 0;
+        let skipped = 0;
+
+        while (skipped < phrases.length) {
+          const phrase = phrases[phraseIndex++ % phrases.length];
+          const text = words.length ? ` · ${phrase}` : phrase;
+          const width = measureContext.measureText(text).width;
+          if (lineWidth + width <= maxWidth) {
+            words.push({ text, width });
+            lineWidth += width;
+            skipped = 0;
+          } else {
+            skipped++;
+          }
+        }
+
+        if (!words.length) return;
+        let x = (interval.left + interval.right - lineWidth) / 2;
+        words.forEach(word => {
+          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text.setAttribute("class", "heart-words");
+          text.setAttribute("x", String(x));
+          text.setAttribute("y", String(y));
+          text.setAttribute("text-anchor", "start");
+          text.setAttribute("font-size", String(fontSize));
+          text.textContent = word.text;
+          textGroup.appendChild(text);
+          revealOrder.push(text);
+          x += word.width;
+        });
+      }
+
+      for (let y = startY; y <= endY; y += rowStep) {
+        safeIntervals(y).forEach(interval => fillInterval(interval, y));
+      }
+
+      for (let i = revealOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [revealOrder[i], revealOrder[j]] = [revealOrder[j], revealOrder[i]];
+      }
+      const delayStep = Math.max(.06, 135 / revealOrder.length);
+      revealOrder.forEach((text, index) => {
+        text.style.animationDelay = `${index * delayStep}s`;
+      });
+    }
+
+    button.addEventListener("click", () => {
+      if (stage.classList.contains("is-visible") || revealTimer) {
+        clearTimeout(revealTimer);
+        revealTimer = null;
+        stage.classList.remove("is-visible");
+        stage.setAttribute("aria-hidden", "true");
+        textGroup.replaceChildren();
+        button.setAttribute("aria-expanded", "false");
+        button.textContent = "Хочу тебе сказать, что...";
+        musicPlayer.hidden = true;
+        musicPlayer.pause();
+        musicPlayer.currentTime = 0;
+        return;
+      }
+
+      button.setAttribute("aria-expanded", "true");
+      button.textContent = "Скрыть сердце";
+      musicPlayer.hidden = false;
+      musicPlayer.play().catch(() => {});
+
+      revealTimer = setTimeout(() => {
+        revealTimer = null;
+        stage.classList.add("is-visible");
+        stage.setAttribute("aria-hidden", "false");
+        if (textGroup.childElementCount === 0) renderHeart();
+      }, 10000);
+    });
+  </script>
+</body>
+</html>
